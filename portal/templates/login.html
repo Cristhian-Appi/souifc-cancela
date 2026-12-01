@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SouIFC: Entrar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='souifc.css') }}">
+</head>
+<body>
+<div class="login-pagina">
+  <section class="login-lado">
+    <div class="marca">
+      <div class="marca-icone">
+        <span class="r"></span><span></span><span></span>
+        <span></span><span></span><span class="v"></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div class="marca-nome">SouIFC <small>Instituto Federal Catarinense</small></div>
+    </div>
+    <div>
+      <h1>Controle de acesso veicular<br>do Campus</h1>
+      <p>Cadastre seus veículos, acompanhe seus acessos e, se você é da
+        vigilância, opere a guarita. A cancela decide pelas regras
+        institucionais: e continua decidindo mesmo sem rede.</p>
+    </div>
+    <p style="font-size:12px;opacity:.75">Protótipo acadêmico (IFC Campus Videira).
+      Simulação da plataforma SouIFC; não é o sistema oficial.</p>
+  </section>
+
+  <section class="login-form">
+    <form method="post" action="/login" autocomplete="off">
+      <h2>Entrar</h2>
+      <p class="sub" style="color:var(--cinza);margin:0 0 20px">Use sua matrícula institucional.</p>
+
+      {% if erro %}<div class="aviso-caixa erro">{{ erro }}</div>{% endif %}
+
+      <div class="campo">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" name="matricula" inputmode="numeric" required autofocus>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" required>
+      </div>
+      <button class="botao" style="width:100%;justify-content:center" type="submit">Entrar</button>
+
+      <div class="contas">
+        <strong>Contas de teste</strong> (senha <code>123456</code>)
+        <table>
+          <tr><td><button type="button" data-m="0000001">0000001</button></td><td>Administrador</td></tr>
+          <tr><td><button type="button" data-m="3000001">3000001</button></td><td>Vigilante da guarita</td></tr>
+          <tr><td><button type="button" data-m="2021001">2021001</button></td><td>Servidor (professor)</td></tr>
+          <tr><td><button type="button" data-m="2021003">2021003</button></td><td>Aluno</td></tr>
+        </table>
+      </div>
+    </form>
+  </section>
+</div>
+<script>
+  document.querySelectorAll(".contas button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.getElementById("matricula").value = b.dataset.m;
+      document.getElementById("senha").value = "123456";
+    });
+  });
+</script>
+</body>
+</html>

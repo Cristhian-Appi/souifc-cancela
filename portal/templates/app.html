@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SouIFC: Acesso veicular</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='souifc.css') }}">
+</head>
+<body>
+<header class="topo">
+  <button class="menu-botao" id="menu-botao" aria-label="Menu">☰</button>
+  <a class="marca" href="#inicio">
+    <div class="marca-icone">
+      <span class="r"></span><span></span><span></span>
+      <span></span><span></span><span class="v"></span>
+      <span></span><span></span><span></span>
+    </div>
+    <div class="marca-nome">SouIFC <small>Acesso veicular · Campus {{ campus }}</small></div>
+  </a>
+  <div class="topo-espaco"></div>
+  <div class="topo-status" id="topo-status"></div>
+  <div class="topo-usuario" id="topo-usuario"></div>
+</header>
+
+<div class="estrutura">
+  <nav class="lateral" id="lateral"></nav>
+  <main class="conteudo" id="conteudo"><div class="vazio">Carregando…</div></main>
+</div>
+
+<footer class="rodape">
+  Protótipo acadêmico, IFC Campus Videira.
+  Simulação da plataforma SouIFC: arquitetura distribuída em microsserviços, com decisão resiliente na borda.
+</footer>
+
+<script src="{{ url_for('static', filename='souifc.js') }}"></script>
+</body>
+</html>

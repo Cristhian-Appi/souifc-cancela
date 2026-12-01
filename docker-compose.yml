@@ -1,0 +1,178 @@
+name: souifc-cancela
+
+services:
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: souifc-broker
+    ports:
+      - "127.0.0.1:${MQTT_HOST_PORT:-1883}:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    container_name: souifc-mysql
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MOVEMENT_DB_HOST_PORT:-3308}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_teste_souifc}
+      MYSQL_DATABASE: souifc_movement
+      MYSQL_USER: ${MOVEMENT_DB_USER:-movement_svc}
+      MYSQL_PASSWORD: ${MOVEMENT_DB_PASSWORD:-movement_teste_2026}
+    volumes:
+      - dados-movement:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      retries: 40
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: central/identity_service/Dockerfile
+    container_name: souifc-identity
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - dados-identity:/dados
+    environment:
+      MQTT_HOST: mosquitto
+    depends_on:
+      - mosquitto
+
+  vehicle-service:
+    build:
+      context: .
+      dockerfile: central/vehicle_service/Dockerfile
+    container_name: souifc-vehicle
+    ports:
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - dados-vehicle:/dados
+    environment:
+      MQTT_HOST: mosquitto
+      IDENTITY_URL: http://identity-service:8001
+    depends_on:
+      - mosquitto
+      - identity-service
+
+  authorization-service:
+    build:
+      context: .
+      dockerfile: central/authorization_service/Dockerfile
+    container_name: souifc-authz
+    ports:
+      - "127.0.0.1:8003:8003"
+    volumes:
+      - dados-authz:/dados
+    environment:
+      MQTT_HOST: mosquitto
+    depends_on:
+      - mosquitto
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: central/audit_service/Dockerfile
+    container_name: souifc-audit
+    ports:
+      - "127.0.0.1:8004:8004"
+    volumes:
+      - dados-audit:/dados
+    environment:
+      MQTT_HOST: mosquitto
+    depends_on:
+      - mosquitto
+
+  sync-service:
+    build:
+      context: .
+      dockerfile: central/sync_service/Dockerfile
+    container_name: souifc-sync
+    ports:
+      - "127.0.0.1:8005:8005"
+    volumes:
+      - dados-sync:/dados
+    environment:
+      MQTT_HOST: mosquitto
+    depends_on:
+      - mosquitto
+
+  movement-service:
+    build:
+      context: .
+      dockerfile: central/movement_service/Dockerfile
+    container_name: souifc-movement
+    ports:
+      - "127.0.0.1:8007:8007"
+    environment:
+      MQTT_HOST: mosquitto
+      MOVEMENT_DB_HOST: mysql
+      MOVEMENT_DB_PORT: "3306"
+      MOVEMENT_DB_USER: ${MOVEMENT_DB_USER:-movement_svc}
+      MOVEMENT_DB_PASSWORD: ${MOVEMENT_DB_PASSWORD:-movement_teste_2026}
+      ANPR_URL: ${ANPR_URL:-}
+    depends_on:
+      mosquitto:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+
+  edge-agent:
+    build:
+      context: .
+      dockerfile: edge/edge_agent/Dockerfile
+    container_name: souifc-edge
+    ports:
+      - "127.0.0.1:8006:8006"
+    volumes:
+      - dados-edge:/dados
+    environment:
+      MQTT_HOST: mosquitto
+      AUTHZ_URL: http://authorization-service:8003
+      TEMPO_LIMITE: "2.0"
+    depends_on:
+      - mosquitto
+
+  portal:
+    build:
+      context: .
+      dockerfile: portal/Dockerfile
+    container_name: souifc-portal
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      MQTT_HOST: mosquitto
+      IDENTITY_URL: http://identity-service:8001
+      VEHICLE_URL: http://vehicle-service:8002
+      AUTHZ_URL: http://authorization-service:8003
+      AUDIT_URL: http://audit-service:8004
+      SYNC_URL: http://sync-service:8005
+      EDGE_URL: http://edge-agent:8006
+      MOVEMENT_URL: http://movement-service:8007
+    depends_on:
+      - identity-service
+      - vehicle-service
+      - authorization-service
+      - audit-service
+      - sync-service
+      - movement-service
+
+  anpr:
+    profiles: ["anpr"]
+    image: portaria-anpr:latest
+    container_name: souifc-anpr
+    ports:
+      - "127.0.0.1:${ANPR_HOST_PORT:-8011}:8010"
+
+volumes:
+  dados-identity:
+  dados-vehicle:
+  dados-authz:
+  dados-audit:
+  dados-sync:
+  dados-edge:
+  dados-movement:
